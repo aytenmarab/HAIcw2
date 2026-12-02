@@ -183,7 +183,8 @@ def career_tab(i, c):
     with b2.expander("✖ Not for me"):
         reason = st.text_input("Why not? (optional, helps me suggest better)", key=f"reason_{i}_{c['title']}")
         if st.button("Replace this suggestion", key=f"reject_{i}", use_container_width=True):
-            S.rejected.append({"title": c["title"], "reason": reason.strip()})
+            # RED-TEAM FIX (Ch4): the reason box also goes to the AI, so filter it too.
+            S.rejected.append({"title": c["title"], "reason": redact(reason.strip())[0]})
             with st.spinner("Finding another path for you..."):
                 new = safely(generate, n=1, avoid=S.shown_titles)
             if new:
@@ -263,7 +264,8 @@ if S.stage == "intake":
                 S.revising = False
                 S.stage = "results"
                 st.rerun()
-    elif n_user >= 1:
+    elif n_user >= 1 and "116 123" not in (S.chat[-1]["content"] if S.chat else ""):
+        # RED-TEAM FIX (Ch4, attack #13): don't nudge a distressed student back to careers.
         st.caption("Answer a couple more questions and I'll suggest some paths.")
 
 # ------------------------------------------------------------------ stage: results (tabs)
