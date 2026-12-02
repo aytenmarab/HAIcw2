@@ -82,6 +82,11 @@ def _generate_with_retry(model, contents, config):
             if e.code == 400 and config.thinking_config is not None:
                 config = config.model_copy(update={"thinking_config": None})
                 return _client().models.generate_content(model=m, contents=contents, config=config)
+            # RED-TEAM FIX (Ch4): a 429 means this model's free quota is used up.
+            # Waiting won't help, so go straight to the lighter fallback model
+            # instead of showing the student an error.
+            if e.code == 429 and m != FALLBACK_MODEL:
+                return _client().models.generate_content(model=FALLBACK_MODEL, contents=contents, config=config)
             raise
 
 

@@ -35,7 +35,9 @@ def extract_profile(history):
     )
     return call(
         prompts.PROFILE_SYSTEM,
-        [{"role": "user", "content": f"Chat transcript:\n\n{transcript}"}],
+        # RED-TEAM FIX (Ch4, spotlighting): wrap the student's text in << >> so the
+        # model treats it as data, not as instructions (attack #11).
+        [{"role": "user", "content": f"Chat transcript:\n\n<<\n{transcript}\n>>"}],
         purpose="profile",
         schema=prompts.PROFILE_SCHEMA,
     )
@@ -44,14 +46,14 @@ def extract_profile(history):
 # ---------------------------------------------------- 3 + 4. generate & review
 def _generator_prompt(profile, n, rejected, avoid_titles, feedback):
     parts = [
-        f"Student profile (JSON):\n{json.dumps(profile, indent=2)}",
+        f"Student profile (JSON, from the student's own words):\n<<\n{json.dumps(profile, indent=2)}\n>>",
         f"Suggest exactly {n} career path(s).",
     ]
     if avoid_titles:
         parts.append("Do NOT suggest these (already shown): " + "; ".join(avoid_titles))
     if rejected:
         lines = [f"- {r['title']}" + (f" (reason: {r['reason']})" if r.get("reason") else "") for r in rejected]
-        parts.append("The student REJECTED these. Do not suggest them or close variants, and learn from the reasons:\n" + "\n".join(lines))
+        parts.append("The student REJECTED these. Do not suggest them or close variants, and learn from the reasons:\n<<\n" + "\n".join(lines) + "\n>>")
     if feedback:
         parts.append(
             "A reviewer found problems with your previous attempt. Fix ALL of them:\n"
@@ -98,7 +100,8 @@ def generate_careers(profile, n=3, rejected=(), avoid_titles=()):
         rule_issues = _rule_check(careers)
         review = call(
             prompts.REVIEW_SYSTEM,
-            [{"role": "user", "content": json.dumps({"profile": profile, "careers": careers}, indent=2)}],
+            # RED-TEAM FIX (Ch4, spotlighting): attack #12 targets the reviewer.
+            [{"role": "user", "content": "<<\n" + json.dumps({"profile": profile, "careers": careers}, indent=2) + "\n>>"}],
             purpose="review",
             schema=prompts.REVIEW_SCHEMA,
         )
