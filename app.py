@@ -284,7 +284,7 @@ elif S.stage == "results":
             career_tab(i, c)
 
     st.divider()
-    c1, c2 = st.columns(2)
+    c1, c2, c3 = st.columns(3)
     if c1.button("🔄 Show me 3 different paths", use_container_width=True):
         with st.spinner("Generating different paths..."):
             careers = safely(generate, n=3, avoid=S.shown_titles)
@@ -296,6 +296,34 @@ elif S.stage == "results":
         S.ready = False
         S.stage = "intake"
         S.chat.append({"role": "assistant", "content": "Sure — what would you like to change or add about your interests, skills or preferences?"})
+        st.rerun()
+    # THINK-ALOUD FIX (Ch3b): students asked for a way out that isn't picking a career.
+    if c3.button("🤔 I'm not ready to choose", use_container_width=True):
+        S.stage = "not_ready"
+        st.rerun()
+
+# ------------------------------------------------------------------ stage: not ready to choose
+elif S.stage == "not_ready":
+    st.subheader("That's completely fine")
+    note("You don't have to pick a career today. Exploring is the point. "
+         "Here are the paths you looked at, so you can come back to them when you're ready.")
+    for c in S.careers:
+        with st.container(border=True):
+            st.markdown(f"**{c['title']}**  \n{c['summary']}")
+            st.caption(f"A small first step if you're curious: {c['first_step']}")
+    st.markdown("**Some low-pressure ideas:**\n"
+                "- Try one of the small first steps above, without committing to anything\n"
+                "- Talk it through with your university careers service\n"
+                "- Come back later and change your answers as your interests change")
+    st.caption(prompts.LIMITATIONS_NOTE)
+    shortlist = "PathFinder AI — paths I looked at\n\n" + "\n\n".join(
+        f"{c['title']}\n{c['summary']}\nFirst step: {c['first_step']}" for c in S.careers
+    ) + f"\n\n{prompts.LIMITATIONS_NOTE}\n"
+    b1, b2 = st.columns(2)
+    b1.download_button("⬇️ Save this list", shortlist, file_name="pathfinder_paths.txt",
+                       type="primary", use_container_width=True)
+    if b2.button("← Back to my paths", key="back_from_not_ready", use_container_width=True):
+        S.stage = "results"
         st.rerun()
 
 # ------------------------------------------------------------------ stage: closing
