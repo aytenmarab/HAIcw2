@@ -1,5 +1,34 @@
+[server]
+enableStaticServing = true   # serves the font in static/
+
+[client]
+toolbarMode = "minimal"
+
 [theme]
-primaryColor = "#0F766E"
+base = "light"
+primaryColor = "#1B5E3F"
 backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F4F4F4"
-textColor = "#0D0D0D"
+secondaryBackgroundColor = "#F1F4F0"
+textColor = "#16211B"
+borderColor = "#C9D2CB"
+linkColor = "#1B5E3F"
+font = "Overpass, 'Segoe UI', Arial, sans-serif"
+headingFont = "Overpass, 'Segoe UI', Arial, sans-serif"
+baseFontSize = 17
+headingFontSizes = ["2.5rem", "1.9rem", "1.35rem", "1.1rem", "1.02rem", "1rem"]
+headingFontWeights = [800, 700, 700, 700, 700, 700]
+baseRadius = "4px"
+buttonRadius = "4px"
+
+[[theme.fontFaces]]
+family = "Overpass"
+url = "app/static/overpass.woff2"
+weight = "100 900"
+style = "normal"
+
+[theme.sidebar]
+backgroundColor = "#17472F"
+secondaryBackgroundColor = "#215A3D"
+textColor = "#FFFFFF"
+primaryColor = "#FFD447"
+borderColor = "#5C8671"

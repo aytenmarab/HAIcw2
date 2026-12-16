@@ -14,7 +14,7 @@ A conversational career-exploration assistant for university students (HAI Cours
 | 5. Agency controls | `app.py` | Explore / Not for me (with reason) / 3 different paths / Change my preferences. Rejected paths are never suggested again | UI + session state |
 | 6. Close | `pipeline.next_steps` | 4-week exploration plan for the chosen path + limitations note + download | LLM |
 
-All prompts live in `prompts.py`. The **Show behind the scenes** toggle in the sidebar shows the extracted profile and the review log (useful for Ch2/Ch4 screenshots).
+All prompts live in `prompts.py`. The interface is `app.py`, with colours and font in `.streamlit/config.toml` (the font file is in `static/`) and the remaining styling in `styles.css`. The **Show behind the scenes** toggle in the sidebar shows the extracted profile and the review log (useful for Ch2/Ch4 screenshots).
 
 ## Run locally
 

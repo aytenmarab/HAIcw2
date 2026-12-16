@@ -1,0 +1,77 @@
+/* PathFinder look: UK footpath signs.
+   Green = the app. Yellow = the student's own words, and nothing else in the main page. */
+:root {
+    --green: #17472F;
+    --yellow: #FFD447;
+    --yellow-soft: #FFF1BF;
+    --ink-soft: #4A574F;
+    --line: #C9D2CB;
+    --panel: #F1F4F0;
+}
+
+/* Page frame. The header stays (it holds the button that reopens the sidebar),
+   but Streamlit's own menu and running icon are hidden. */
+[data-testid="stHeader"] { background: transparent; }
+[data-testid="stDecoration"], [data-testid="stMainMenu"], [data-testid="stAppDeployButton"],
+[data-testid="stToolbarActions"], [data-testid="stStatusWidget"] { display: none !important; }
+[data-testid="stMainBlockContainer"] { max-width: 800px; padding-top: 3.25rem; padding-bottom: 5rem; }
+[data-testid="stBottomBlockContainer"] { max-width: 800px; padding-bottom: 1.5rem; }
+[data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stMainBlockContainer"] [data-testid="stMarkdownContainer"] li { line-height: 1.55; }
+
+[data-testid="stHeaderActionElements"] { display: none; }            /* link icons beside headings */
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color: var(--ink-soft) !important; opacity: 1; }
+[data-testid^="stBaseButton"] p { padding-top: .12em; }              /* Overpass sits high in its line */
+
+/* Top bar: name on the left, where you are on the right */
+.pf-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+          gap: .5rem 1.5rem; padding-bottom: .8rem; border-bottom: 1px solid var(--line); }
+.pf-name { display: flex; align-items: center; gap: .55rem; font-size: 1.2rem; font-weight: 800; }
+.pf-name img { width: 1.7rem; height: 1.7rem; flex: none; }
+.pf-name span { padding-top: .12em; }
+.pf-top .pf-trail { display: flex; gap: 1.2rem; list-style: none; margin: 0 !important; padding: 0 !important; font-size: .92rem; color: var(--ink-soft); }
+.pf-trail li { margin: 0 !important; padding: .15rem 0; border-bottom: 3px solid transparent; }
+.pf-trail li[aria-current] { color: var(--green); font-weight: 700; border-color: var(--green); }
+
+/* Start screen */
+.pf-start { padding-top: 7vh; }
+.pf-start h1 { font-size: 2.5rem; line-height: 1.12; font-weight: 800; letter-spacing: -.02em;
+               margin: 0 0 1rem; padding: 0; text-wrap: balance; }
+.pf-start p { font-size: 1.1rem; line-height: 1.55; max-width: 60ch; margin: 0; color: var(--ink-soft); }
+.pf-start .pf-first { margin-top: 2.2rem; font-size: 1.2rem; font-weight: 700; color: inherit; }
+
+/* Chat: no avatars; the student's messages sit on the right in yellow */
+[data-testid="stChatMessageAvatarUser"], [data-testid="stChatMessageAvatarAssistant"] { display: none !important; }
+[data-testid="stChatMessage"] { background: transparent; padding: .2rem 0; }
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) { justify-content: flex-end; }
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] {
+    flex: 0 1 auto !important; width: auto !important; max-width: 80%; margin: 0 0 0 auto !important; background: var(--yellow-soft);
+    border-radius: 4px; padding: .6rem .9rem .5rem; }
+.pf-removed { font-size: .88rem; color: var(--ink-soft); }
+
+/* Career tabs */
+[data-testid="stTab"] p { font-size: 1.02rem; font-weight: 600; }
+.pf-checked { font-size: .92rem; color: var(--ink-soft); }
+.pf-why, .pf-why dt, .pf-why dd { margin: 0 !important; padding: 0 !important; }
+.pf-why > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .3rem 1.4rem;
+                padding: .75rem 0; border-top: 1px solid var(--line); }
+.pf-why dt, .pf-why dd { font-weight: 400; line-height: 1.5; }
+.pf-why small { display: block; font-size: .85rem; color: var(--ink-soft); }
+.pf-why mark { background: var(--yellow); color: inherit; padding: .12em .25em 0;
+               -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.pf-limits { background: var(--panel); border-radius: 4px; padding: .9rem 1.1rem .75rem; line-height: 1.5; }
+
+/* Sidebar */
+[data-testid="stSidebarHeader"] { height: auto; padding-top: .8rem; padding-bottom: .2rem; margin-bottom: 0; }
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] li { font-size: .94rem; line-height: 1.5; }
+
+@media (max-width: 900px) {
+    [data-testid="stHeader"] { background: #FFFFFF; }       /* so chat text doesn't run under the menu button */
+}
+@media (max-width: 640px) {
+    .pf-start { padding-top: 2vh; }
+    .pf-start h1 { font-size: 1.9rem; }
+    .pf-why > div { grid-template-columns: 1fr; }
+    [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] { max-width: 92%; }
+}
