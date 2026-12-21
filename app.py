@@ -88,6 +88,38 @@ def safely(fn, *args, **kwargs):
         return None
 
 
+def find_paths(n=3, avoid=()):
+    """Generate paths while showing which step is running (Amershi et al. G2/G3: say what the AI is doing
+    and roughly how long it takes, instead of an unexplained spinner)."""
+    with st.status("Finding your paths...", expanded=True) as box:
+        st.write("Reading your answers")
+        careers = None
+        if safely(get_profile) is not None:
+            st.write("Suggesting paths, then a second AI step checks them for grounding, stereotypes "
+                     "and unsupported claims. This can take up to a minute.")
+            careers = safely(generate, n=n, avoid=avoid)
+        box.update(label="Your paths are ready" if careers else "Something went wrong",
+                   state="complete" if careers else "error", expanded=not careers)
+    return careers
+
+
+PROFILE_ROWS = [("You study", ("subject", "year_of_study")), ("You enjoy", ("interests",)),
+                ("You're good at", ("skills",)), ("You'd like", ("work_preferences",)),
+                ("You'd rather avoid", ("dislikes",))]
+
+
+def profile_summary(profile):
+    """The profile the suggestions were built from, so the student can spot a misunderstanding
+    (Amershi et al. G11: make clear why the system did what it did; G9: support efficient correction)."""
+    rows = ""
+    for label, keys in PROFILE_ROWS:
+        items = [v for k in keys for v in (profile.get(k) if isinstance(profile.get(k), list) else [profile.get(k)]) if v]
+        if items:
+            chips = "".join(f"<mark>{escape(str(v))}</mark>" for v in items)
+            rows += f"<div><dt>{label}</dt><dd>{chips}</dd></div>"
+    return f'<dl class="pf-profile">{rows}</dl>' if rows else ""
+
+
 def go(stage):
     S.stage = stage
 
@@ -168,6 +200,7 @@ def career_tab(i, c):
     with st.container(horizontal=True):
         st.button("Explore this one", key=f"choose_{i}", type="primary", on_click=choose, args=(c,))
         with st.popover("Not for me", key=f"not_for_me_{i}_{c['title']}"):
+            st.caption("I'll swap it for a new suggestion and won't suggest it again.")
             reason = st.text_input("Why not? (optional, but it helps me suggest better)",
                                    key=f"reason_{i}_{c['title']}", placeholder="e.g. too much admin")
             if st.button("Replace this suggestion", key=f"reject_{i}", type="primary"):
@@ -185,7 +218,8 @@ def career_tab(i, c):
 
 # ------------------------------------------------------------------ sidebar
 with st.sidebar:
-    st.button("Start over (clear my data)", on_click=reset, width="stretch")
+    st.button("Start over (clear my data)", on_click=reset, width="stretch",
+              help="Deletes your answers and paths from this tab and starts again.")
     show_debug = st.toggle("Show behind the scenes",
                            help="Adds the profile and quality checks the AI used to the bottom of the page.")
     if S.rejected:
@@ -203,11 +237,17 @@ with st.sidebar:
                 "This app doesn't store your answers after you close the tab.")
 
 # ------------------------------------------------------------------ top bar
+# A progress indicator, not navigation: numbered, with ticks for finished steps, and nothing that looks
+# like a tab or a link. Going back is done with the "Back to my paths" buttons.
 STEPS = [("Questions", ("intake",)), ("Paths", ("results", "not_ready")), ("Plan", ("closing",))]
-trail = "".join(f'<li{" aria-current=step" if S.stage in stages else ""}>{name}</li>' for name, stages in STEPS)
+now = next(i for i, (_, stages) in enumerate(STEPS) if S.stage in stages)
+trail = "".join(
+    f'<li class="{"done" if i < now else "now" if i == now else "next"}"'
+    f'{" aria-current=step" if i == now else ""}><span>{"✓" if i < now else i + 1}</span>{name}</li>'
+    for i, (name, _) in enumerate(STEPS))
 logo = f"data:image/svg+xml;base64,{b64encode(ICON.read_bytes()).decode()}"
 st.html(f'<div class="pf-top"><div class="pf-name"><img src="{logo}" alt=""><span>PathFinder AI</span></div>'
-        f'<ol class="pf-trail">{trail}</ol></div>')
+        f'<ol class="pf-trail" aria-label="Progress: step {now + 1} of {len(STEPS)}">{trail}</ol></div>')
 if mock_mode():
     st.warning("Mock mode: answers are canned test data, not AI-generated.")
 to_top = st.empty()             # always present, so the elements below keep their place between runs
@@ -230,6 +270,18 @@ if S.stage == "intake" and not S.history:
         if prompt := st.chat_input("e.g. Psychology, 2nd year", key="hero_input"):
             send(prompt)
             st.rerun()
+    # Amershi et al. G1/G2 and PAIR "mental models": what it does, and what it can and can't do, before use.
+    st.html('<section class="pf-how" aria-label="How it works">'
+            '<div><b>1</b><h3>Answer 5 questions</h3><p>About your studies, interests, skills and how you like to work.</p></div>'
+            '<div><b>2</b><h3>Compare 3 paths</h3><p>Each one shows which of your answers it is based on. Reject any you don\'t like.</p></div>'
+            '<div><b>3</b><h3>Plan a first step</h3><p>Pick one to get a small 4-week plan, or stop without choosing.</p></div>'
+            '</section>'
+            '<section class="pf-limits-start"><div><h3>PathFinder can</h3><ul>'
+            '<li>suggest careers you might not have thought of</li><li>explain each one using your own words</li>'
+            '<li>help you plan small, low-cost first steps</li></ul></div>'
+            '<div><h3>PathFinder can\'t</h3><ul><li>give salaries or job-market figures</li>'
+            '<li>know more about you than what you type</li><li>decide for you. It can be wrong, so check '
+            'anything important with your careers service</li></ul></div></section>')
 
 elif S.stage == "intake":
     for m in S.chat:
@@ -278,9 +330,7 @@ elif S.stage == "intake":
                 if S.undo:
                     st.button("Undo last answer", type="tertiary", on_click=undo_answer)
             if show:
-                with st.spinner("Finding three paths, then checking them for quality and fairness. "
-                                "This can take a little while."):
-                    careers = safely(generate, n=3)
+                careers = find_paths(n=3)
                 if careers:
                     S.careers, S.open_tab = careers, 0
                     S.revising = False
@@ -298,7 +348,14 @@ elif S.stage == "results":
     elif last:
         st.warning("Our automatic quality check still flagged something in these suggestions. Treat them with extra care.")
 
+    if S.profile and (summary := profile_summary(S.profile)):
+        with st.expander("What I understood from your answers"):
+            st.html(summary)
+            st.button("Something's wrong: change my preferences", type="tertiary",
+                      on_click=change_preferences, key="fix_profile")
+
     titles = [c["title"] for c in S.careers]
+    st.caption("Select each path to compare them.")
     tabs = st.tabs(titles, default=titles[min(S.open_tab, len(titles) - 1)], key="tabs_" + "_".join(titles))
     for i, (tab, c) in enumerate(zip(tabs, S.careers)):
         with tab:
@@ -316,8 +373,7 @@ elif S.stage == "results":
     c3.button("I'm not ready to choose", width="stretch", on_click=go, args=("not_ready",))
     c3.caption("Lets you save this list and leave it there.")
     if more:
-        with st.spinner("Finding different paths..."):
-            careers = safely(generate, n=3, avoid=S.shown_titles)
+        careers = find_paths(n=3, avoid=S.shown_titles)
         if careers:
             S.careers, S.open_tab = careers, 0
             st.rerun()

@@ -29,9 +29,17 @@
 .pf-name { display: flex; align-items: center; gap: .55rem; font-size: 1.2rem; font-weight: 800; }
 .pf-name img { width: 1.7rem; height: 1.7rem; flex: none; }
 .pf-name span { padding-top: .12em; }
-.pf-top .pf-trail { display: flex; gap: 1.2rem; list-style: none; margin: 0 !important; padding: 0 !important; font-size: .92rem; color: var(--ink-soft); }
-.pf-trail li { margin: 0 !important; padding: .15rem 0; border-bottom: 3px solid transparent; }
-.pf-trail li[aria-current] { color: var(--green); font-weight: 700; border-color: var(--green); }
+/* Progress indicator: numbered circles joined by a line, so it reads as "where you are", not as tabs */
+.pf-top .pf-trail { display: flex; align-items: center; list-style: none; margin: 0 !important; padding: 0 !important;
+                    font-size: .9rem; color: var(--ink-soft); cursor: default; user-select: none; }
+.pf-trail li { display: flex; align-items: center; gap: .4rem; margin: 0 !important; padding: 0; }
+.pf-trail li + li::before { content: ""; width: 1.6rem; height: 2px; background: var(--line); margin: 0 .55rem; }
+.pf-trail li.done + li::before { background: var(--green); }
+.pf-trail span { display: inline-grid; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: 50%;
+                 border: 2px solid var(--line); font-size: .78rem; font-weight: 700; line-height: 1; padding-top: .1em; }
+.pf-trail li.done span { background: var(--green); border-color: var(--green); color: #fff; }
+.pf-trail li.now { color: var(--green); font-weight: 700; }
+.pf-trail li.now span { border-color: var(--green); background: var(--yellow); color: var(--green); }
 
 /* Start screen */
 .pf-start { padding-top: 7vh; }
@@ -39,6 +47,18 @@
                margin: 0 0 1rem; padding: 0; text-wrap: balance; }
 .pf-start p { font-size: 1.1rem; line-height: 1.55; max-width: 60ch; margin: 0; color: var(--ink-soft); }
 .pf-start .pf-first { margin-top: 2.2rem; font-size: 1.2rem; font-weight: 700; color: inherit; }
+
+/* Start screen: how it works, and what it can and can't do */
+.pf-how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 2.4rem; }
+.pf-how div { border-top: 3px solid var(--green); padding-top: .8rem; }
+.pf-how b { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+            background: var(--green); color: #fff; font-size: .85rem; padding-top: .1em; }
+.pf-how h3, .pf-limits-start h3 { font-size: 1.02rem; font-weight: 700; margin: .55rem 0 .25rem; padding: 0; }
+.pf-how p { margin: 0; font-size: .93rem; line-height: 1.45; color: var(--ink-soft); }
+.pf-limits-start { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.4rem;
+                   background: var(--panel); border-radius: 4px; padding: .4rem 1.2rem 1rem; }
+.pf-limits-start ul { margin: 0; padding-left: 1.1rem; font-size: .93rem; line-height: 1.45; color: var(--ink-soft); }
+.pf-limits-start li { margin: .2rem 0; }
 
 /* Chat: no avatars; the student's messages sit on the right in yellow */
 [data-testid="stChatMessageAvatarUser"], [data-testid="stChatMessageAvatarAssistant"] { display: none !important; }
@@ -59,6 +79,21 @@
 .pf-why small { display: block; font-size: .85rem; color: var(--ink-soft); }
 .pf-why mark { background: var(--yellow); color: inherit; padding: .12em .25em 0;
                -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.pf-profile { margin: 0 0 .4rem !important; padding: 0 !important; }
+.pf-profile > div { display: grid; grid-template-columns: 9.5rem 1fr; gap: .2rem 1rem; padding: .35rem 0; }
+.pf-profile dt { font-size: .9rem; color: var(--ink-soft); font-weight: 400; }
+.pf-profile dd { margin: 0 !important; display: flex; flex-wrap: wrap; gap: .35rem; }
+.pf-profile mark { background: var(--yellow-soft); color: inherit; padding: .12em .45em 0; border-radius: 3px; font-size: .93rem; }
+
+/* Career tabs look like a row of selectable cards, so it is obvious there are three to compare */
+[data-testid="stTabs"] [role="tablist"] { gap: .5rem; border: 0; box-shadow: none; }
+[data-testid="stTab"] { border: 1px solid var(--line) !important; border-radius: 4px; padding: .55rem 1rem !important;
+                        background: #fff; transition: border-color .15s, background .15s; }
+[data-testid="stTab"]:hover { border-color: var(--green) !important; background: var(--panel); }
+[data-testid="stTab"][aria-selected="true"] { background: var(--green); border-color: var(--green) !important; }
+[data-testid="stTab"][aria-selected="true"] p { color: #fff !important; }
+[data-baseweb="tab-highlight"], [data-baseweb="tab-border"], .react-aria-SelectionIndicator { display: none !important; }
+
 .pf-limits { background: var(--panel); border-radius: 4px; padding: .9rem 1.1rem .75rem; line-height: 1.5; }
 
 /* Sidebar */
@@ -72,6 +107,8 @@
 @media (max-width: 640px) {
     .pf-start { padding-top: 2vh; }
     .pf-start h1 { font-size: 1.9rem; }
-    .pf-why > div { grid-template-columns: 1fr; }
+    .pf-why > div, .pf-profile > div { grid-template-columns: 1fr; }
+    .pf-how, .pf-limits-start { grid-template-columns: 1fr; }
+    .pf-trail li + li::before { width: .8rem; margin: 0 .35rem; }
     [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"] { max-width: 92%; }
 }
