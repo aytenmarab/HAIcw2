@@ -69,7 +69,7 @@ def with_spinner(work):
     """Run work() under a spinner with a seconds counter, so a slow reply never looks like a frozen page
     (Amershi et al. G2/G3). Returns work's result, or None after showing the error."""
     try:
-        with st.spinner("Working on it. Slow replies are normal and can take up to a minute.", show_time=True):
+        with st.spinner("Working on it. Slow replies are normal and can take up to three minutes.", show_time=True):
             return work()
     except LLMError as e:
         st.error(str(e))
