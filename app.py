@@ -64,15 +64,40 @@ S = st.session_state
 
 
 # ------------------------------------------------------------------ helpers
-def get_profile():
-    if S.profile is None or S.profile_len != len(S.history):
-        S.profile = pipeline.extract_profile(S.history)
-        S.profile_len = len(S.history)
-    return S.profile
+# ------------------------------------------------------------------ waiting for slow AI steps
+def with_spinner(work):
+    """Run work() under a spinner with a seconds counter, so a slow reply never looks like a frozen page
+    (Amershi et al. G2/G3). Returns work's result, or None after showing the error."""
+    try:
+        with st.spinner("Working on it. Slow replies are normal and can take up to a minute.", show_time=True):
+            return work()
+    except LLMError as e:
+        st.error(str(e))
+        return None
 
 
-def generate(n=3, avoid=()):
-    careers, log = pipeline.generate_careers(get_profile(), n=n, rejected=S.rejected, avoid_titles=list(avoid))
+def cached_profile():
+    return S.profile if S.profile is not None and S.profile_len == len(S.history) else None
+
+
+def profile_step(history, profile):
+    return profile if profile is not None else pipeline.extract_profile(history)
+
+
+def find_paths(n=3, avoid=()):
+    """Profile (if needed), generate and review, then save the results."""
+    history, profile, rejected, avoid = list(S.history), cached_profile(), list(S.rejected), list(avoid)
+
+    def work():
+        p = profile_step(history, profile)
+        careers, log = pipeline.generate_careers(p, n=n, rejected=rejected, avoid_titles=avoid)
+        return p, careers, log
+
+    result = with_spinner(work)
+    if result is None:
+        return None
+    S.profile, careers, log = result
+    S.profile_len = len(history)
     S.review_log.extend(log)
     for c in careers:
         if c["title"] not in S.shown_titles:
@@ -80,27 +105,19 @@ def generate(n=3, avoid=()):
     return careers
 
 
-def safely(fn, *args, **kwargs):
-    try:
-        return fn(*args, **kwargs)
-    except LLMError as e:
-        st.error(str(e))
+def write_plan(career):
+    history, profile = list(S.history), cached_profile()
+
+    def work():
+        p = profile_step(history, profile)
+        return p, pipeline.next_steps(p, career)
+
+    result = with_spinner(work)
+    if result is None:
         return None
-
-
-def find_paths(n=3, avoid=()):
-    """Generate paths while showing which step is running (Amershi et al. G2/G3: say what the AI is doing
-    and roughly how long it takes, instead of an unexplained spinner)."""
-    with st.status("Finding your paths...", expanded=True) as box:
-        st.write("Reading your answers")
-        careers = None
-        if safely(get_profile) is not None:
-            st.write("Suggesting paths, then a second AI step checks them for grounding, stereotypes "
-                     "and unsupported claims. This can take up to a minute.")
-            careers = safely(generate, n=n, avoid=avoid)
-        box.update(label="Your paths are ready" if careers else "Something went wrong",
-                   state="complete" if careers else "error", expanded=not careers)
-    return careers
+    S.profile, plan = result
+    S.profile_len = len(history)
+    return plan
 
 
 PROFILE_ROWS = [("You study", ("subject", "year_of_study")), ("You enjoy", ("interests",)),
@@ -206,8 +223,7 @@ def career_tab(i, c):
             if st.button("Replace this suggestion", key=f"reject_{i}", type="primary"):
                 # RED-TEAM FIX (Ch4): the reason box also goes to the AI, so filter it too.
                 S.rejected.append({"title": c["title"], "reason": redact(reason.strip())[0]})
-                with st.spinner("Finding another path for you..."):
-                    new = safely(generate, n=1, avoid=S.shown_titles)
+                new = find_paths(n=1, avoid=S.shown_titles)
                 if new:
                     S.careers[i] = new[0]
                     S.open_tab = i
@@ -405,8 +421,7 @@ elif S.stage == "closing":
     c = S.chosen
     st.header(f"You chose to explore: {c['title']}", anchor=False)
     if S.plan is None:
-        with st.spinner("Writing your exploration plan..."):
-            S.plan = safely(pipeline.next_steps, get_profile(), c)
+        S.plan = write_plan(c)
     if S.plan:
         st.markdown(S.plan)
         st.html('<div class="pf-limits"><b>Before you go:</b> what would make you rule this path out? '
