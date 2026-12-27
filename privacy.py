@@ -6,7 +6,8 @@ may type by accident.
 
 RED-TEAM FIXES (Ch4): names introduced with "I'm / my name is / call me",
 K-numbers with a space, lower-case postcodes, links without http/www, dates of
-birth, and salary figures written as plain numbers or words.
+birth, and salary figures written as plain numbers or words. Names are also
+caught after a curly apostrophe (I’m), which phones and PDFs use instead of I'm.
 """
 import re
 
@@ -19,9 +20,12 @@ _NOT_NAMES = {
     "computer", "psychology", "history", "maths", "mathematics", "law", "medicine", "engineering",
 }
 
+# Straight and curly apostrophes: ' ’ ‘ ʼ
+_APOS = "'\u2019\u2018\u02bc"
+
 _NAME = re.compile(
-    r"\b(?:[Mm]y name is|[Mm]y name's|[Cc]all me|I'm|I am|[Tt]his is)\s+"
-    r"([A-Z][a-z'\-]+(?:\s+[A-Z][a-z'\-]+)?)"
+    rf"\b(?:[Mm]y name is|[Mm]y name[{_APOS}]s|[Cc]all me|I[{_APOS}]m|I am|[Tt]his is)\s+"
+    rf"([A-Z][a-z{_APOS}\-]+(?:\s+[A-Z][a-z{_APOS}\-]+)?)"
 )
 
 _PATTERNS = [
